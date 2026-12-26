@@ -1822,7 +1822,7 @@ impl<T: EventListener> Handler for Term<T> {
                 let cursor = self.grid.cursor.point;
 
                 // If clearing more than one line.
-                if cursor.line > 1 {
+                if cursor.line > 0 {
                     // Fully clear all lines before the current line.
                     self.grid.reset_region(..cursor.line);
                 }
@@ -2585,7 +2585,7 @@ mod tests {
     use crate::index::{Column, Point, Side};
     use crate::selection::{Selection, SelectionType};
     use crate::term::cell::{Cell, Flags};
-    use crate::term::test::TermSize;
+    use crate::term::test::{TermSize, mock_term};
     use crate::vte::ansi::{self, CharsetIndex, Handler, StandardCharset};
 
     #[test]
@@ -3606,5 +3606,19 @@ mod tests {
         let held = term.hold_row(Line(0)).unwrap();
         term.reset_state();
         assert_eq!(term.held_row(held), None);
+    }
+
+    #[test]
+    fn clear_screen_above_from_second_line() {
+        let mut term = mock_term("abcd\r\nefgh\r\nijkl");
+        term.goto(1, 2);
+        term.clear_screen(ansi::ClearMode::Above);
+
+        assert_eq!(term.grid[Line(0)][Column(0)].c, ' ');
+        assert_eq!(term.grid[Line(0)][Column(3)].c, ' ');
+        assert_eq!(term.grid[Line(1)][Column(0)].c, ' ');
+        assert_eq!(term.grid[Line(1)][Column(2)].c, ' ');
+        assert_eq!(term.grid[Line(1)][Column(3)].c, 'h');
+        assert_eq!(term.grid[Line(2)][Column(0)].c, 'i');
     }
 }
